@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vaultpulse
+      POSTGRES_PASSWORD: vaultpulse
+      POSTGRES_DB: vaultpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - vaultpulse_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaultpulse -d vaultpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgres://vaultpulse:vaultpulse@db:5432/vaultpulse
+      JWT_SECRET: vaultpulse-dev-secret-key-change-in-production
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  vaultpulse_pg:
